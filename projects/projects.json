@@ -22,7 +22,7 @@
       "repo": "Gated-Dual-Stream-Particle-Transformer",
       "title": "GDS-ParT",
       "group": "ml",
-      "short": "Jet tagging; 10M training-jet CLS space and a separate reference ParT particle comparison",
+      "short": "Jet tagging; 5M training jets displayed, PCA fit on all 10M; separate reference ParT particles",
       "topics": [
         "jet-tagging",
         "particle-physics",
@@ -46,11 +46,11 @@
           "url": "https://avinashistoocool.github.io/Gated-Dual-Stream-Particle-Transformer/guide/"
         },
         {
-          "label": "10M training-jet CLS space: method and limits",
+          "label": "Jet CLS space: 5M displayed, PCA fit on 10M; method and limits",
           "url": "https://avinashistoocool.github.io/Gated-Dual-Stream-Particle-Transformer/latent-space/"
         },
         {
-          "label": "Explore 10M training jets (3D)",
+          "label": "Explore 5M selected training jets (3D)",
           "url": "https://avinashistoocool.github.io/Gated-Dual-Stream-Particle-Transformer/latent-space/train_space.html"
         },
         {
@@ -62,7 +62,7 @@
           "url": "https://avinashistoocool.github.io/Gated-Dual-Stream-Particle-Transformer/gds_vs_part.html"
         }
       ],
-      "description": "Gated dual-stream particle transformer for JetClass jet tagging. Explore the 10M simulated training jets' classifier-input CLS vectors in 3D, with extraction and PCA methods documented separately. A companion compares 100k held-out constituent particles before and after the eight particle blocks of the reference ParT model, not GDS-ParT. PyTorch."
+      "description": "Gated dual-stream particle transformer for JetClass jet tagging. Explore classifier-input CLS vectors from 5M selected simulated training jets (500k per class) in 3D; PCA is fitted on all 10M training-jet vectors. Extraction and projection methods are documented separately. A companion compares 100k held-out constituent particles before and after the eight particle blocks of the reference ParT model, not GDS-ParT. PyTorch."
     },
     {
       "repo": "GDS-parT-MoE",
