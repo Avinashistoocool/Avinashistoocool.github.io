@@ -22,7 +22,7 @@
       "repo": "Gated-Dual-Stream-Particle-Transformer",
       "title": "GDS-ParT",
       "group": "ml",
-      "short": "Jet-tagging transformer with pairwise-physics gating; 84.84% acc on JetClass",
+      "short": "Jet tagging; 10M training-jet CLS space and a separate reference ParT particle comparison",
       "topics": [
         "jet-tagging",
         "particle-physics",
@@ -46,11 +46,23 @@
           "url": "https://avinashistoocool.github.io/Gated-Dual-Stream-Particle-Transformer/guide/"
         },
         {
+          "label": "10M training-jet CLS space: method and limits",
+          "url": "https://avinashistoocool.github.io/Gated-Dual-Stream-Particle-Transformer/latent-space/"
+        },
+        {
+          "label": "Explore 10M training jets (3D)",
+          "url": "https://avinashistoocool.github.io/Gated-Dual-Stream-Particle-Transformer/latent-space/train_space.html"
+        },
+        {
+          "label": "Reference ParT: 100k held-out particles, input vs pre-CLS",
+          "url": "https://avinashistoocool.github.io/Gated-Dual-Stream-Particle-Transformer/part-particle-stages/"
+        },
+        {
           "label": "GDS vs ParT explainer (interactive)",
           "url": "https://avinashistoocool.github.io/Gated-Dual-Stream-Particle-Transformer/gds_vs_part.html"
         }
       ],
-      "description": "Gated dual-stream particle transformer for jet tagging: pairwise physics gates attention queries/keys. 84.84% accuracy, AUC 0.9853 on JetClass. PyTorch."
+      "description": "Gated dual-stream particle transformer for JetClass jet tagging. Explore the 10M simulated training jets' classifier-input CLS vectors in 3D, with extraction and PCA methods documented separately. A companion compares 100k held-out constituent particles before and after the eight particle blocks of the reference ParT model, not GDS-ParT. PyTorch."
     },
     {
       "repo": "GDS-parT-MoE",
