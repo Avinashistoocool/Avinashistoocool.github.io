@@ -1,4 +1,7 @@
-.cad-page { background: radial-gradient(1200px 800px at 70% 40%, #0d1117 0%, #000 70%) fixed; }
+.cad-page { background: #000; }
+.cad-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.cad-bg-drone { background: radial-gradient(1200px 800px at 70% 40%, #0d1117 0%, #000 70%); }
+.cad-bg-jet { background: radial-gradient(1200px 800px at 70% 45%, #141a24 0%, #05070b 45%, #000 75%); opacity: 0; }
 .cad-header { position: fixed; top: 0; padding-top: 22px; padding-bottom: 14px; background: linear-gradient(#000c, #0000); }
 
 #cad-canvas {
@@ -46,9 +49,22 @@ main { position: relative; z-index: 1; }
   position: absolute;
   left: var(--pad);
   top: 50%;
-  transform: translateY(-50%);
+  transform: translateY(calc(-50% + var(--hud-shift, 0px)));
   width: min(380px, 34vw);
+  opacity: 0;
+  will-change: opacity, transform;
 }
+
+.cad-bridge { height: 260vh; position: relative; }
+.cad-bridge-caption {
+  position: absolute;
+  left: var(--pad);
+  top: 50%;
+  margin-top: -40px;
+  opacity: 0;
+  will-change: opacity, transform;
+}
+.cad-bridge-title { font-family: var(--display); font-weight: 600; font-size: clamp(26px, 3.4vw, 44px); letter-spacing: -0.02em; margin: 0; }
 .cad-hud h2 { font-family: var(--display); font-weight: 600; font-size: clamp(26px, 3vw, 40px); letter-spacing: -0.02em; line-height: 1.05; margin: 0 0 18px; }
 .cad-progress { height: 2px; background: var(--bar); margin-bottom: 22px; overflow: hidden; }
 .cad-progress span { display: block; height: 100%; background: var(--blue); transform-origin: left; transform: scaleX(0); }
@@ -59,11 +75,10 @@ main { position: relative; z-index: 1; }
   inset: 0 0 auto 0;
   opacity: 0;
   transform: translateY(14px);
-  transition: opacity 0.45s ease, transform 0.45s ease;
   border-left: 2px solid var(--blue);
   padding-left: 16px;
 }
-.cad-steps li.is-active { opacity: 1; transform: none; }
+.cad-steps li:first-child { opacity: 1; }
 .cad-steps h3 { font-size: 17px; font-weight: 500; margin: 0 0 6px; }
 .cad-steps p { color: #bdbdbd; font-size: 15px; margin: 0; }
 .cad-links { margin-top: 24px; font-size: 13px; display: flex; gap: 16px; flex-wrap: wrap; }
@@ -104,20 +119,23 @@ main { position: relative; z-index: 1; }
 /* Without 3D, or on small screens: show all notes as a normal readable list. */
 .cad-no-webgl .cad-project { height: auto; }
 .cad-no-webgl .cad-sticky { position: static; height: auto; padding: 80px var(--pad); }
-.cad-no-webgl .cad-hud { position: static; transform: none; width: auto; max-width: 640px; }
-.cad-no-webgl .cad-steps li { position: static; opacity: 1; transform: none; margin-bottom: 18px; }
+.cad-no-webgl .cad-hud { position: static; transform: none; width: auto; max-width: 640px; opacity: 1 !important; visibility: visible !important; }
+.cad-no-webgl .cad-bridge { display: none; }
+.cad-no-webgl .cad-steps li { position: static; opacity: 1 !important; transform: none !important; visibility: visible !important; margin-bottom: 18px; }
 
 @media (max-width: 820px) {
   .cad-header .nav { display: none; }
   .cad-project { height: 520vh; }
   #f47 { height: 460vh; }
+  .cad-bridge { height: 200vh; }
+  .cad-bridge-caption { top: 18%; }
   .cad-hud {
     top: auto;
     bottom: 0;
-    transform: none;
     left: 0;
     right: 0;
     width: auto;
+    transform: translateY(var(--hud-shift, 0px));
     padding: 18px var(--pad) 26px;
     background: linear-gradient(#0000, #000e 30%);
   }

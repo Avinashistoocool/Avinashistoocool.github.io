@@ -137,11 +137,13 @@ const projects = [...document.querySelectorAll(".cad-project")].map((el) => ({
     hl: li.dataset.hl ? new RegExp(li.dataset.hl) : null,
   })),
   progressBar: el.querySelector(".cad-progress span"),
+  hud: el.querySelector(".cad-hud"),
   partLabel: el.querySelector(".cad-part"),
   target: 0,
   p: 0,
   step: -1,
   pivot: null,
+  x: 0,
   parts: [],
   radius: 1,
 }));
@@ -241,14 +243,17 @@ function setup(proj, gltf) {
 const easeInOut = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const tmp = new THREE.Vector3();
 
+// Global scroll position along the walkthrough: s = i inside project i, i + t while
+// crossing the bridge between project i and i + 1 (t = 0..1, scrubbed by scroll).
+let sTarget = 0;
+let sSmooth = 0;
 let active = projects[0];
-function setActive(proj) {
-  if (active === proj && proj.pivot?.visible) return;
-  projects.forEach((p) => p.pivot && (p.pivot.visible = p === proj));
-  active = proj;
-  if (proj.pivot && !reduceMotion) gsap.fromTo(proj.pivot.scale, { x: 0.92, y: 0.92, z: 0.92 }, { x: 1, y: 1, z: 1, duration: 0.6, ease: "power2.out" });
-  frame();
-}
+const bridges = [...document.querySelectorAll(".cad-bridge")].map((el) => ({
+  el,
+  caption: el.querySelector(".cad-bridge-caption"),
+}));
+const bgLayers = [...document.querySelectorAll(".cad-bg")];
+const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 
 function updateSteps(proj) {
   let idx = 0;
@@ -257,10 +262,51 @@ function updateSteps(proj) {
     proj.step = idx;
     proj.steps.forEach((s, i) => s.li.classList.toggle("is-active", i === idx));
   }
+  // Notes crossfade with scroll position rather than switching on a timer.
+  const x = proj.target;
+  const w = 0.018;
+  proj.steps.forEach((s, i) => {
+    const next = proj.steps[i + 1];
+    const fin = i === 0 ? 1 : easeInOut((x - s.at + w) / (2 * w));
+    const fout = next ? 1 - easeInOut((x - next.at + w) / (2 * w)) : 1;
+    const o = Math.min(fin, fout);
+    s.li.style.opacity = o.toFixed(3);
+    s.li.style.transform = reduceMotion ? "none" : `translateY(${((1 - fin) * 16 - (1 - fout) * 16).toFixed(1)}px)`;
+    s.li.style.visibility = o < 0.01 ? "hidden" : "visible";
+  });
   proj.progressBar.style.transform = `scaleX(${proj.target})`;
 }
 
-function apply(proj) {
+function updateScroll() {
+  const vh = innerHeight;
+  // HUD (eyebrow, heading, progress, notes) fades and slides with the section edges.
+  projects.forEach((proj) => {
+    const r = proj.el.getBoundingClientRect();
+    const enter = easeInOut(1 - r.top / (vh * 0.7));
+    const exit = easeInOut((vh * 1.45 - r.bottom) / (vh * 0.45));
+    const o = Math.min(enter, 1 - exit);
+    const hud = proj.hud;
+    hud.style.opacity = o.toFixed(3);
+    hud.style.visibility = o < 0.01 ? "hidden" : "visible";
+    hud.style.setProperty("--hud-shift", reduceMotion ? "0px" : `${((1 - enter) * 40 - exit * 40).toFixed(1)}px`);
+  });
+  let s = 0;
+  bridges.forEach((b, i) => {
+    const r = b.el.getBoundingClientRect();
+    const t = clamp01(-r.top / Math.max(1, r.height - vh));
+    if (r.top <= 0) s = i + t;
+    if (b.caption) {
+      const o = Math.min(easeInOut((t - 0.22) / 0.18), 1 - easeInOut((t - 0.62) / 0.18));
+      b.caption.style.opacity = o.toFixed(3);
+      b.caption.style.transform = reduceMotion ? "none" : `translateY(${((0.5 - t) * 60).toFixed(1)}px)`;
+    }
+  });
+  // Past the last bridge, s rests on the last project.
+  sTarget = Math.min(projects.length - 1, s);
+  frame();
+}
+
+function apply(proj, fade, fly) {
   const p = proj.p;
   const together = 1 - easeInOut((p - 0.93) / 0.07);
   const hl = proj.steps[proj.step]?.hl;
@@ -269,10 +315,12 @@ function apply(proj) {
     const e = easeInOut((p - part.start) / 0.1) * together;
     part.mesh.position.copy(part.base).addScaledVector(part.offset, e);
     const want = !hl || together < 0.5 || hl.test(part.rawName) ? part.baseOpacity : Math.min(part.baseOpacity, 0.14);
+    if (part.op == null) part.op = want;
+    const d = want - part.op;
+    part.op = Math.abs(d) < 0.005 || reduceMotion ? want : part.op + d * 0.15;
+    if (part.op !== want) moving = true;
     const m = part.mesh.material;
-    const d = want - m.opacity;
-    m.opacity = Math.abs(d) < 0.005 || reduceMotion ? want : m.opacity + d * 0.15;
-    if (m.opacity !== want) moving = true;
+    m.opacity = part.op * fade;
     m.depthWrite = m.opacity > 0.9;
     m.transparent = m.opacity < 0.999;
     part.mesh.castShadow = m.opacity > 0.5;
@@ -280,7 +328,9 @@ function apply(proj) {
     if (ed) ed.material.opacity = ed.userData.baseOpacity * (m.opacity / part.baseOpacity);
   }
   const spin = reduceMotion ? 0 : p * Math.PI * 1.25;
-  proj.pivot.rotation.y = (proj.kind === "jet" ? -0.75 : 0.5) + spin;
+  const pv = proj.pivot;
+  pv.rotation.set(fly.rx, (proj.kind === "jet" ? -0.75 : 0.5) + spin + fly.ry, fly.rz);
+  pv.position.set(proj.x + fly.x, fly.y, fly.z);
   return moving;
 }
 
@@ -293,22 +343,41 @@ function layout() {
   if (w > 820) camera.setViewOffset(w, h, -w * 0.18, 0, w, h);
   else camera.setViewOffset(w, h, 0, h * 0.16, w, h);
   camera.updateProjectionMatrix();
-  frame();
+  updateScroll();
 }
 
-function placeCamera(proj) {
+function camFor(proj) {
   const r = proj.radius * (proj.kind === "jet" ? 1.25 : 1.5);
   const fov = THREE.MathUtils.degToRad(camera.fov);
   const fit = Math.max(r / Math.sin(fov / 2), r / Math.sin(Math.atan(Math.tan(fov / 2) * camera.aspect)));
-  const d = fit * (innerWidth > 820 ? 0.9 : 1.05);
-  const el = proj.kind === "jet" ? 0.55 : 0.45;
-  camera.position.set(0, Math.sin(el) * d, Math.cos(el) * d);
-  camera.lookAt(0, 0, 0);
-  const R = proj.radius;
-  ground.position.y = proj.floor;
-  ground.scale.setScalar(R * 8);
-  key.position.set(R * 1.2, R * 3, R * 1.6);
-  rim.position.set(-R * 2, R * 0.6, -R * 2);
+  return {
+    d: fit * (innerWidth > 820 ? 0.9 : 1.05),
+    el: proj.kind === "jet" ? 0.55 : 0.45,
+    R: proj.radius,
+    floor: proj.floor,
+    x: proj.x,
+  };
+}
+
+const lerp = THREE.MathUtils.lerp;
+const lookAt = new THREE.Vector3();
+function placeCamera(a, b, t) {
+  const A = camFor(a);
+  const B = camFor(b);
+  // Dolly: ease the look-at point across, and pull back a little mid-way so both fit.
+  const k = easeInOut(t);
+  const d = lerp(A.d, B.d, k) * (1 + Math.sin(Math.PI * k) * 0.35);
+  const el = lerp(A.el, B.el, k) + Math.sin(Math.PI * k) * 0.12;
+  const R = lerp(A.R, B.R, k);
+  lookAt.set(lerp(A.x, B.x, k), 0, 0);
+  camera.position.set(lookAt.x - Math.sin(Math.PI * k) * R * 0.6, Math.sin(el) * d, Math.cos(el) * d);
+  camera.lookAt(lookAt);
+  ground.position.set(lookAt.x, lerp(A.floor, B.floor, k), 0);
+  ground.scale.setScalar(R * 14);
+  key.position.set(lookAt.x + R * 1.2, R * 3, R * 1.6);
+  key.target.position.copy(lookAt);
+  key.target.updateMatrixWorld();
+  rim.position.set(lookAt.x - R * 2, R * 0.6, -R * 2);
   const sc = key.shadow.camera;
   sc.left = sc.bottom = -R * 1.8;
   sc.right = sc.top = R * 1.8;
@@ -317,22 +386,59 @@ function placeCamera(proj) {
   sc.updateProjectionMatrix();
 }
 
+const still = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 };
 let raf = 0;
 function frame() {
   if (!raf) raf = requestAnimationFrame(render);
 }
 function render() {
   raf = 0;
-  const proj = active;
-  if (!proj?.pivot) return;
-  const diff = proj.target - proj.p;
-  proj.p = reduceMotion || Math.abs(diff) < 1e-4 ? proj.target : proj.p + diff * 0.12;
-  const fading = apply(proj);
-  placeCamera(proj);
+  if (!projects.every((p) => p.pivot)) return;
+  const ds = sTarget - sSmooth;
+  sSmooth = reduceMotion || Math.abs(ds) < 1e-4 ? sTarget : sSmooth + ds * 0.14;
+  const i = Math.min(projects.length - 1, Math.floor(sSmooth + 1e-6));
+  const t = sSmooth - i;
+  const a = projects[i];
+  const b = projects[Math.min(projects.length - 1, i + 1)];
+  active = t < 0.5 ? a : b;
+  let busy = sSmooth !== sTarget;
+  for (const proj of projects) {
+    const diff = proj.target - proj.p;
+    proj.p = reduceMotion || Math.abs(diff) < 1e-4 ? proj.target : proj.p + diff * 0.12;
+    if (proj.p !== proj.target) busy = true;
+  }
+  projects.forEach((proj, j) => {
+    let fade = 0;
+    let fly = still;
+    if (j === i && t < 1e-4) fade = 1;
+    else if (j === i) {
+      // Outgoing model lifts off, yaws away and fades while the camera moves on.
+      fade = 1 - easeInOut((t - 0.35) / 0.4);
+      const u = easeInOut(t / 0.8);
+      const R = proj.radius;
+      fly = reduceMotion
+        ? still
+        : { x: -u * R * 0.6, y: u * u * R * 1.4, z: -u * R * 0.8, rx: u * 0.25, ry: u * 1.4, rz: -u * 0.35 };
+    } else if (j === i + 1) {
+      // Incoming model sweeps in from behind and banks level as it arrives.
+      fade = easeInOut((t - 0.25) / 0.45);
+      const u = 1 - easeInOut((t - 0.15) / 0.85);
+      const R = proj.radius;
+      fly = reduceMotion
+        ? still
+        : { x: u * R * 1.2, y: u * R * 0.35, z: -u * R * 2.2, rx: 0, ry: -u * 0.9, rz: u * 0.6 };
+    }
+    proj.pivot.visible = fade > 0.002;
+    if (proj.pivot.visible && apply(proj, fade, fly)) busy = true;
+  });
+  bgLayers.forEach((el, j) => {
+    const o = j === i ? 1 - easeInOut((t - 0.2) / 0.6) : j === i + 1 ? easeInOut((t - 0.2) / 0.6) : 0;
+    el.style.opacity = o.toFixed(3);
+  });
+  placeCamera(a, b, t);
   renderer.render(scene, camera);
-  if (fading || proj.p !== proj.target) frame();
+  if (busy) frame();
 }
-
 // Part name on hover (pointer devices only).
 const ray = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
@@ -365,7 +471,9 @@ Promise.all(projects.map(load))
     loaderEl.classList.add("is-done");
     document.body.classList.add("cad-ready");
 
+    // Models sit side by side in the world so the camera can dolly from one to the next.
     projects.forEach((proj, i) => {
+      if (i) proj.x = projects[i - 1].x + (projects[i - 1].radius + proj.radius) * 1.8;
       ScrollTrigger.create({
         trigger: proj.el,
         start: "top top",
@@ -375,20 +483,11 @@ Promise.all(projects.map(load))
           updateSteps(proj);
           frame();
         },
-        onToggle: (self) => self.isActive && setActive(proj),
-      });
-      ScrollTrigger.create({
-        trigger: proj.el,
-        start: "top 60%",
-        end: "bottom 40%",
-        onEnter: () => setActive(proj),
-        onEnterBack: () => setActive(proj),
       });
       updateSteps(proj);
-      if (i === 0) setActive(proj);
     });
-    layout();
-    window.__cad = { projects, ScrollTrigger };
+    ScrollTrigger.create({ start: 0, end: "max", onUpdate: updateScroll });
+    layout();    window.__cad = { projects, ScrollTrigger, camera, get s() { return sSmooth; } };
   })
   .catch((err) => {
     console.error(err);
