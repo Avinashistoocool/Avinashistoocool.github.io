@@ -25,25 +25,47 @@ try {
 }
 renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-const key = new THREE.DirectionalLight(0xffffff, 1.6);
-key.position.set(1, 2, 1.5);
-scene.add(key, new THREE.AmbientLight(0xffffff, 0.15));
+scene.environmentIntensity = 0.85;
+const key = new THREE.DirectionalLight(0xfff4e8, 2.2);
+key.castShadow = true;
+key.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
+key.shadow.bias = -0.0004;
+key.shadow.normalBias = 0.6;
+key.shadow.radius = 6;
+const rim = new THREE.DirectionalLight(0x8fb8ff, 1.1);
+const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x1a1d22, 0.45);
+scene.add(key, key.target, rim, hemi);
+
+// Soft contact shadow under the active model (stays put while the model spins).
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+  new THREE.ShadowMaterial({ color: 0x000000, opacity: 0.38 })
+);
+ground.receiveShadow = true;
+scene.add(ground);
 
 const camera = new THREE.PerspectiveCamera(32, 1, 1, 20000);
 
 const MAT = {
-  printed: { color: 0xd6dadf, metalness: 0.05, roughness: 0.55 },
+  printed: { color: 0xd9dde2, metalness: 0.0, roughness: 0.62, clearcoat: 0.15, clearcoatRoughness: 0.6 },
+  printedAlt: { color: 0xbfc7d1, metalness: 0.0, roughness: 0.62, clearcoat: 0.15, clearcoatRoughness: 0.6 },
+  petg: { color: 0x3d4652, metalness: 0.0, roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.3 },
+  carbon: { color: 0x15171a, metalness: 0.25, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.12 },
+  servo: { color: 0x2f62c8, metalness: 0.0, roughness: 0.45, clearcoat: 0.4, clearcoatRoughness: 0.35 },
   metal: { color: 0x9aa3ad, metalness: 0.85, roughness: 0.35 },
   elec: { color: 0x2b3038, metalness: 0.3, roughness: 0.5 },
   tpu: { color: 0x62c073, metalness: 0.0, roughness: 0.7 },
   accent: { color: 0x52a8ff, metalness: 0.2, roughness: 0.45 },
   ref: { color: 0x52a8ff, metalness: 0.0, roughness: 0.6, opacity: 0.22 },
-  glass: { color: 0x18212c, metalness: 0.6, roughness: 0.15 },
+  glass: { color: 0x101820, metalness: 0.3, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05 },
   dark: { color: 0x3a3f47, metalness: 0.7, roughness: 0.35 },
 };
 
@@ -58,9 +80,14 @@ const RULES = {
   ],
   jet: [
     [/Canopy/, "glass"],
-    [/EDF/, "accent"],
+    [/EDF/, "petg"],
     [/TVS/, "dark"],
     [/Battery/, "tpu"],
+    [/Servo/, "servo"],
+    [/Horn/, "accent"],
+    [/Carbon_Spar/, "carbon"],
+    [/Pushrod|Dowel/, "metal"],
+    [/Fuse_S[24]|Wing_._Inboard_Aft|Canard/, "printedAlt"],
   ],
 };
 
@@ -68,16 +95,24 @@ const RULES = {
 const TUNE = {
   jet: [
     [/Canopy/, [0, 260, 40]],
+    [/Servo_Elevon/, [0, -110, -40]],
+    [/Servo_Canard/, [0, -150, 60]],
+    [/Pushrod_Elevon|Horn_Elevon/, [0, 10, -60]],
+    [/Pushrod_Canard|Horn_Canard/, [0, -60, 60]],
+    [/Carbon_Spar/, [0, 70, 0]],
+    [/Dowel/, [0, -30, 0]],
     [/Battery_Sled/, [0, -220, 0]],
     [/Battery_Rail_L/, [-60, -140, 0]],
     [/Battery_Rail_R/, [60, -140, 0]],
     [/EDF_64mm_Adapter/, [0, 180, 0]],
     [/TVS/, [0, 60, -220]],
-    [/Wing/, [0, 40, 0]],
+    [/Wing_._Outboard/, [0, 60, 0]],
+    [/Wing/, [0, 30, 0]],
     [/Elevon/, [0, 80, -60]],
     [/Canard/, [0, 60, 60]],
   ],
   drone: [
+    [/ISO\d|Nut|Washer|Thumbscrew|Tie_|Hinge_Thrus|Metal_Thrust|MACHINED/, [0, 140, 0]],
     [/Payload|PAYLOAD|R02_005|R02_006|REFERENCE_Unmodified/, [0, -180, 0]],
     [/R02_004|6S_LiPo|Battery/, [0, -120, 0]],
     [/R02_GPS|GPS_/, [0, 200, 0]],
@@ -142,6 +177,8 @@ function setup(proj, gltf) {
   const center = box.getCenter(new THREE.Vector3());
   const size = box.getSize(new THREE.Vector3());
   proj.radius = size.length() / 2;
+  // Floor below the lowest exploded part so shadows stay readable.
+  proj.floor = -size.y / 2 - proj.radius * (proj.kind === "jet" ? 0.35 : 0.55);
 
   const pivot = new THREE.Group();
   const holder = new THREE.Group();
@@ -160,7 +197,20 @@ function setup(proj, gltf) {
     m.geometry.deleteAttribute("normal");
     m.geometry = toCreasedNormals(m.geometry, THREE.MathUtils.degToRad(35));
     const spec = MAT[pick(RULES[proj.kind], name, "printed")];
-    m.material = new THREE.MeshStandardMaterial({ ...spec, transparent: true, opacity: spec.opacity ?? 1 });
+    const { opacity: specOpacity, ...physical } = spec;
+    m.material = new THREE.MeshPhysicalMaterial({ ...physical, transparent: specOpacity != null, opacity: specOpacity ?? 1 });
+    m.castShadow = specOpacity == null;
+    m.receiveShadow = true;
+    if (proj.kind === "jet" || m.geometry.attributes.position.count > 400) {
+      const edges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(m.geometry, 28),
+        new THREE.LineBasicMaterial({ color: 0x0b0e12, transparent: true, opacity: proj.kind === "jet" ? 0.35 : 0.22 })
+      );
+      edges.userData.baseOpacity = edges.material.opacity;
+      edges.raycast = () => {};
+      m.add(edges);
+      m.userData.edges = edges;
+    }
     m.updateWorldMatrix(true, false);
     const pb = new THREE.Box3().setFromObject(m);
     const c = pb.getCenter(new THREE.Vector3());
@@ -178,7 +228,7 @@ function setup(proj, gltf) {
     // root.traverse positions are local to the GLB root which has identity transform.
     proj.parts.push({
       mesh: m,
-      name: name.replace(/_/g, " "),
+      name: name.startsWith("REP_") ? name.slice(4).replace(/_/g, " ") + " (representative, not in CAD)" : name.replace(/_/g, " "),
       rawName: name,
       base: m.position.clone(),
       offset,
@@ -224,6 +274,10 @@ function apply(proj) {
     m.opacity = Math.abs(d) < 0.005 || reduceMotion ? want : m.opacity + d * 0.15;
     if (m.opacity !== want) moving = true;
     m.depthWrite = m.opacity > 0.9;
+    m.transparent = m.opacity < 0.999;
+    part.mesh.castShadow = m.opacity > 0.5;
+    const ed = part.mesh.userData.edges;
+    if (ed) ed.material.opacity = ed.userData.baseOpacity * (m.opacity / part.baseOpacity);
   }
   const spin = reduceMotion ? 0 : p * Math.PI * 1.25;
   proj.pivot.rotation.y = (proj.kind === "jet" ? -0.75 : 0.5) + spin;
@@ -250,6 +304,17 @@ function placeCamera(proj) {
   const el = proj.kind === "jet" ? 0.55 : 0.45;
   camera.position.set(0, Math.sin(el) * d, Math.cos(el) * d);
   camera.lookAt(0, 0, 0);
+  const R = proj.radius;
+  ground.position.y = proj.floor;
+  ground.scale.setScalar(R * 8);
+  key.position.set(R * 1.2, R * 3, R * 1.6);
+  rim.position.set(-R * 2, R * 0.6, -R * 2);
+  const sc = key.shadow.camera;
+  sc.left = sc.bottom = -R * 1.8;
+  sc.right = sc.top = R * 1.8;
+  sc.near = R * 0.5;
+  sc.far = R * 8;
+  sc.updateProjectionMatrix();
 }
 
 let raf = 0;
