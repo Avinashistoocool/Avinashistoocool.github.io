@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAD walkthrough | Avinash Chandra Gupta</title>
+<meta name="description" content="Scroll-driven walkthrough of two CAD assemblies by Avinash Chandra Gupta: the Team Asclepius NIDAR RescueSwarm drone and a 3D-printable F-47 style RC jet. Scroll to explode each assembly part by part.">
+<link rel="canonical" href="https://avinashistoocool.github.io/cad/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Avinash Chandra Gupta">
+<meta property="og:title" content="CAD walkthrough | Avinash Chandra Gupta">
+<meta property="og:description" content="Scroll through the RescueSwarm drone and the F-47 RC jet as their assemblies explode part by part.">
+<meta property="og:url" content="https://avinashistoocool.github.io/cad/">
+<meta property="og:image" content="https://avinashistoocool.github.io/assets/og-card.jpg?v=2">
+<link rel="icon" href="/assets/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="cad.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js",
+    "gsap/": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/"
+  }
+}
+</script>
+</head>
+<body class="cad-page">
+
+<header class="site-header cad-header">
+  <a class="brand" href="/" aria-label="Home">
+    <img src="/assets/logo.svg" alt="" class="brand-logo">
+    <span>avinash</span>
+  </a>
+  <nav class="nav" aria-label="Primary">
+    <a href="/#about">About</a>
+    <a href="/#projects">Projects</a>
+    <a href="/projects/">All projects</a>
+    <a href="/cad/" aria-current="page">CAD</a>
+  </nav>
+  <div class="header-right">
+    <a class="btn-ghost" href="https://github.com/Avinashistoocool" target="_blank" rel="noopener">GitHub ↗</a>
+  </div>
+</header>
+
+<canvas id="cad-canvas" aria-hidden="true"></canvas>
+
+<div class="cad-loader" id="cad-loader" role="status" aria-live="polite">
+  <div class="cad-loader-bar"><span id="cad-loader-fill"></span></div>
+  <p class="mono" id="cad-loader-text">Loading models… 0%</p>
+</div>
+
+<main>
+  <section class="cad-intro">
+    <p class="mono cad-eyebrow">CAD walkthrough · Fusion 360 exports</p>
+    <h1>Two assemblies, taken apart by scroll.</h1>
+    <p class="cad-lede">Each model below is the real Fusion 360 assembly, exported body by body. Keep scrolling and the parts separate one by one, with notes on what each group does, then come back together.</p>
+    <p class="mono cad-hint" aria-hidden="true">Scroll ↓</p>
+  </section>
+
+  <section class="cad-project" id="rescue-drone" data-model="models/rescue-drone.glb" data-kind="drone">
+    <div class="cad-sticky">
+      <div class="cad-hud">
+        <p class="mono cad-eyebrow">01 · Team Asclepius · NIDAR 2026–27</p>
+        <h2>RescueSwarm quadcopter</h2>
+        <div class="cad-progress" aria-hidden="true"><span></span></div>
+        <ol class="cad-steps">
+          <li data-at="0" data-hl="">
+            <h3>A swarm for search and rescue</h3>
+            <p>Problem statement PS1 of NIDAR 2026–27: a swarm of drones that searches a field and finds people. This is the R02 integrated printed airframe, one of the swarm's drones.</p>
+          </li>
+          <li data-at="0.16" data-hl="R02_001|R02_003|Deck_Liner">
+            <h3>Printed integrated chassis</h3>
+            <p>The chassis, arm carriers and cradle are printed parts, lightened with isogrid and truss cuts.</p>
+          </li>
+          <li data-at="0.30" data-hl="R02_002|2812|E80|R02_011|ESC_|Hinge|Torsion|8046">
+            <h3>Keyed arms and ESC carriers</h3>
+            <p>Four keyed arm carriers hold the ESCs and the printed motor adapters, and fold on hinge axles.</p>
+          </li>
+          <li data-at="0.44" data-hl="Pixhawk|RFD|GPS|SE100">
+            <h3>Pixhawk, ArduPilot, MAVLink</h3>
+            <p>Each drone flies a Pixhawk running ArduPilot, with its own SiK telemetry radio, and talks MAVLink to the SANJEEVANI ground control station.</p>
+          </li>
+          <li data-at="0.58" data-hl="Camera|CAMERA|VIDEO|VTX|R02_013|R02_014|R02_015">
+            <h3>Nadir camera mount</h3>
+            <p>A straight-down camera with a field of view of about 147°, held in a passive cradle and clamp, images the ground under each drone for the coverage planner.</p>
+          </li>
+          <li data-at="0.72" data-hl="Payload|PAYLOAD|R02_005|R02_006|AND_|Dog|Plunger|Cartridge|CABLE|Bowden|SERVO|GOBILDA|R16|Compound|FERRULE|SHEATH">
+            <h3>Servo payload bay</h3>
+            <p>A servo drives a four-bar linkage and a pin-pull latch that holds and releases the payload in the cradle.</p>
+          </li>
+          <li data-at="0.86" data-hl="">
+            <h3>Designed for manufacturing</h3>
+            <p>STL, DXF and BOM outputs come from the same model, with interference checks before anything is printed or cut.</p>
+          </li>
+        </ol>
+        <p class="cad-links mono"><a href="https://github.com/Avinashistoocool/asclepius" target="_blank" rel="noopener">Asclepius repo ↗</a> <a href="https://avinashistoocool.github.io/asclepius/planner/" target="_blank" rel="noopener">Coverage planner ↗</a></p>
+      </div>
+      <p class="cad-part mono" aria-live="off"></p>
+    </div>
+  </section>
+
+  <section class="cad-project" id="f47" data-model="models/f47.glb" data-kind="jet">
+    <div class="cad-sticky">
+      <div class="cad-hud">
+        <p class="mono cad-eyebrow">02 · RC jet · 3D printed</p>
+        <h2>F-47 style twin-EDF jet</h2>
+        <div class="cad-progress" aria-hidden="true"><span></span></div>
+        <ol class="cad-steps">
+          <li data-at="0" data-hl="">
+            <h3>About one metre of printed jet</h3>
+            <p>An F-47 / NGAD style RC jet, about 1000 mm long, designed to be printed. Target all-up weight is about 1.4 to 1.6 kg on 4S.</p>
+          </li>
+          <li data-at="0.16" data-hl="Fuselage">
+            <h3>Modular, Class-A fuselage</h3>
+            <p>Modular parts, each sized to fit a 256 mm cube on the Bambu P2S. Smooth Class-A surfaces, with a submerged NACA intake duct on the upper fuselage.</p>
+          </li>
+          <li data-at="0.32" data-hl="Wing|Elevon|Canard">
+            <h3>Detachable wings, canards and elevons</h3>
+            <p>Ribbed detachable wings with carbon spars and pockets for 9 g servos. Control is by canards and elevons.</p>
+          </li>
+          <li data-at="0.48" data-hl="Canopy|Battery">
+            <h3>Canopy, shelves and battery sled</h3>
+            <p>A hollow, latched canopy opens onto the Pixhawk and ESC shelves. The battery sled slides to adjust CG for 3S or 4S packs.</p>
+          </li>
+          <li data-at="0.64" data-hl="EDF|TVS">
+            <h3>Twin 64 mm EDFs with thrust vectoring</h3>
+            <p>Two handmade 64 mm EDFs sit in 76 mm ID seats, exhausting through twin thrust-vectoring nozzles.</p>
+          </li>
+          <li data-at="0.80" data-hl="">
+            <h3>Materials</h3>
+            <p>LW-PLA for the skin, PETG for the fan housings.</p>
+          </li>
+        </ol>
+      </div>
+      <p class="cad-part mono" aria-live="off"></p>
+    </div>
+  </section>
+
+  <section class="cad-outro">
+    <p class="mono cad-eyebrow">More to come</p>
+    <h2>More assemblies will be added here.</h2>
+    <p><a class="btn-ghost" href="/projects/">See all projects →</a></p>
+  </section>
+</main>
+
+<noscript><p class="cad-noscript">The 3D models need JavaScript. The notes above describe each assembly.</p></noscript>
+<script type="module" src="cad.js"></script>
+</body>
+</html>
