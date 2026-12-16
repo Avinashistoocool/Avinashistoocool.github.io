@@ -416,3 +416,10 @@ a { color: inherit; text-decoration: none; }
   .hero-caption { display: none; }
   .site-header { top: 16px; }
 }
+
+/* CAD teaser */
+.cad-teaser { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.cad-card { display: block; color: inherit; text-decoration: none; padding: 0; overflow: hidden; }
+.cad-card img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; background: #000; }
+.cad-card h3 { margin: 16px 18px 6px; }
+.cad-card p { margin: 0 18px 18px; opacity: 0.8; }
