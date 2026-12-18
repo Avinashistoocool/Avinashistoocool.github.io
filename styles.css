@@ -31,6 +31,61 @@ a { color: inherit; text-decoration: none; }
 .mono { font-family: var(--mono); }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
+/* ---------- arrival ---------- */
+.intro-active { overflow: hidden; }
+.intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: var(--pad);
+  background: #000;
+  color: #fff;
+  isolation: isolate;
+  transition: opacity .32s ease, transform .32s ease;
+}
+.intro-overlay[hidden] { display: none; }
+.intro-overlay::before {
+  content: "";
+  position: absolute;
+  width: min(80vmin, 600px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 0 42%, rgba(82, 168, 255, .18) 42.2% 42.5%, transparent 42.7% 66%, rgba(255, 255, 255, .1) 66.2% 66.5%, transparent 66.7%);
+  pointer-events: none;
+}
+.intro-center { position: relative; display: grid; justify-items: center; gap: 20px; text-align: center; }
+.intro-kicker, .intro-mark { font-size: 12px; letter-spacing: .12em; color: var(--muted); }
+.intro-word {
+  display: block;
+  max-width: 90vw;
+  font-family: var(--display);
+  font-size: clamp(32px, 7vw, 76px);
+  font-weight: 500;
+  letter-spacing: -.05em;
+  line-height: 1.08;
+}
+.intro-word.is-name { color: var(--blue); }
+.intro-word.is-entering { animation: intro-enter .28s ease-out both; }
+@keyframes intro-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.intro-skip {
+  position: absolute;
+  top: 36px;
+  right: var(--pad);
+  border: 1px solid var(--ring);
+  background: #111;
+  color: #fff;
+  padding: 10px 14px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.intro-skip:hover { border-color: var(--blue); }
+.intro-overlay.is-leaving { opacity: 0; transform: scale(1.015); }
+
 /* ---------- header ---------- */
 .site-header {
   position: absolute;
@@ -405,6 +460,7 @@ a { color: inherit; text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition: none !important; }
+  .intro-word.is-entering { animation: none; }
 }
 /* phones in landscape: short viewport, detector on the right, compact text on the left */
 @media (orientation: landscape) and (max-height: 520px) {

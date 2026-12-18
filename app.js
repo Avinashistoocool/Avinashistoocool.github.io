@@ -13,6 +13,57 @@
   };
   const GROUP_COLORS = { "ML": "#52a8ff", "Science": "#ededed", "Geo / CV": "#62c073", "LLM / web": "#999999", "Tooling": "#3a3a3a" };
 
+  /* ---------------- first-visit arrival ---------------- */
+  const intro = $("#intro-overlay");
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  let seen = false;
+  try { seen = sessionStorage.getItem("intro-seen") === "1"; } catch (_) { /* storage unavailable */ }
+  if (intro && !seen && !motion.matches && !location.hash) {
+    const word = $("#intro-word"), skip = $("#intro-skip");
+    const background = [...document.body.children].filter((el) => el !== intro && el.tagName !== "SCRIPT");
+    const phrases = ["I write software.", "I study physics.", "Particle physics interests me.", "Avinash Chandra Gupta"];
+    let timer, closing = false;
+    const finish = (immediate = false) => {
+      if (closing) return;
+      closing = true;
+      clearTimeout(timer);
+      removeEventListener("keydown", onKeydown);
+      motion.removeEventListener("change", onMotionChange);
+      try { sessionStorage.setItem("intro-seen", "1"); } catch (_) { /* storage unavailable */ }
+      const remove = () => {
+        intro.hidden = true;
+        document.body.classList.remove("intro-active");
+        background.forEach((el) => { el.inert = false; });
+        if (document.activeElement === skip) $(".hero-ctas a").focus();
+      };
+      if (immediate) remove();
+      else { intro.classList.add("is-leaving"); timer = setTimeout(remove, 320); }
+    };
+    const onKeydown = (event) => {
+      if (event.key === "Escape") { event.preventDefault(); finish(true); }
+      if (event.key === "Tab") { event.preventDefault(); skip.focus(); }
+    };
+    const onMotionChange = () => { if (motion.matches) finish(true); };
+    background.forEach((el) => { el.inert = true; });
+    document.body.classList.add("intro-active");
+    intro.hidden = false;
+    skip.focus();
+    skip.addEventListener("click", () => finish(true));
+    addEventListener("keydown", onKeydown);
+    motion.addEventListener("change", onMotionChange);
+    const show = (index) => {
+      if (closing) return;
+      word.textContent = phrases[index];
+      word.classList.toggle("is-name", index === phrases.length - 1);
+      word.classList.remove("is-entering");
+      void word.offsetWidth;
+      word.classList.add("is-entering");
+      if (index < phrases.length - 1) timer = setTimeout(() => show(index + 1), 380);
+      else timer = setTimeout(() => finish(), 950);
+    };
+    show(0);
+  }
+
   /* ---------------- mobile menu ---------------- */
   const menuBtn = $("#menu-btn"), menu = $("#mobile-menu");
   const setMenu = (open) => {
