@@ -13,13 +13,19 @@
   };
   const GROUP_COLORS = { "ML": "#52a8ff", "Science": "#ededed", "Geo / CV": "#62c073", "LLM / web": "#999999", "Tooling": "#3a3a3a" };
 
-  /* ---------------- first-visit arrival ---------------- */
+  /* ---------------- arrival ---------------- */
   const intro = $("#intro-overlay");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   if (intro && document.documentElement.classList.contains("intro-pending") && !motion.matches) {
-    const word = $("#intro-word");
+    const word = $("#intro-word"), line = $("#intro-line"), accent = $("#intro-accent");
+    const count = $("#intro-count"), progress = [...intro.querySelectorAll(".intro-progress i")];
     const background = [...document.body.children].filter((el) => el !== intro && el.tagName !== "SCRIPT");
-    const phrases = ["I write software.", "I study physics.", "Particle physics interests me.", "Avinash Chandra Gupta"];
+    const phrases = [
+      ["I build with", "code."],
+      ["I ask physics", "questions."],
+      ["I follow the", "particles."],
+      ["Avinash", "Chandra Gupta"]
+    ];
     let timer, closing = false;
     window.introCancel = () => {
       if (closing) return;
@@ -30,24 +36,27 @@
     const finish = (immediate = false) => {
       if (closing) return;
       window.introCancel();
-      if (immediate) window.introDismiss(true);
-      else { intro.classList.add("is-leaving"); timer = setTimeout(() => window.introDismiss(true), 320); }
+      if (immediate) window.introDismiss();
+      else { intro.classList.add("is-leaving"); timer = setTimeout(() => window.introDismiss(), 320); }
     };
     const onMotionChange = () => { if (motion.matches) finish(true); };
     background.forEach((el) => { el.inert = true; });
     document.body.classList.add("intro-active");
     motion.addEventListener("change", onMotionChange);
     clearTimeout(window.introFallback);
-    window.introFallback = setTimeout(() => finish(true), 8000);
+    window.introFallback = setTimeout(() => finish(true), 12000);
     const show = (index) => {
       if (closing) return;
-      word.textContent = phrases[index];
+      [line.textContent, accent.textContent] = phrases[index];
+      count.textContent = `0${index + 1} / 04`;
+      progress.forEach((step, i) => { step.classList.toggle("is-current", i === index); step.classList.toggle("is-complete", i < index); });
       word.classList.toggle("is-name", index === phrases.length - 1);
+      word.classList.toggle("is-physics", index === 2);
       word.classList.remove("is-entering");
       void word.offsetWidth;
       word.classList.add("is-entering");
-      if (index < phrases.length - 1) timer = setTimeout(() => show(index + 1), 1050);
-      else timer = setTimeout(() => finish(), 1700);
+      if (index < phrases.length - 1) timer = setTimeout(() => show(index + 1), 1150);
+      else timer = setTimeout(() => finish(), 1750);
     };
     show(0);
   } else if (intro && document.documentElement.classList.contains("intro-pending")) {

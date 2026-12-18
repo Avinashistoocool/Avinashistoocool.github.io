@@ -113,27 +113,22 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&family=Geist:wght@400;500&display=swap" rel="stylesheet">
 <script>
   (() => {
-    let seen = false;
-    try { seen = sessionStorage.getItem("intro-seen") === "1"; } catch (_) { /* storage unavailable */ }
-    if (seen || location.hash || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (location.hash || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     document.documentElement.classList.add("intro-pending");
     const onKeydown = (event) => {
-      if (event.key === "Escape") { event.preventDefault(); window.introDismiss(true); }
+      if (event.key === "Escape") { event.preventDefault(); window.introDismiss(); }
       if (event.key === "Tab") {
         event.preventDefault();
         document.getElementById("intro-skip")?.focus();
       }
     };
-    window.introDismiss = (markSeen = false) => {
+    window.introDismiss = () => {
       clearTimeout(window.introFallback);
       window.introCancel?.();
       removeEventListener("keydown", onKeydown);
       document.documentElement.classList.remove("intro-pending");
       const intro = document.getElementById("intro-overlay");
       if (intro) intro.hidden = true;
-      if (markSeen) {
-        try { sessionStorage.setItem("intro-seen", "1"); } catch (_) { /* storage unavailable */ }
-      }
       if (document.body) {
         document.body.classList.remove("intro-active");
         for (const el of document.body.children) {
@@ -155,10 +150,25 @@
 <body>
 
 <div class="intro-overlay" id="intro-overlay" role="dialog" aria-modal="true" aria-label="Welcome to Avinash Chandra Gupta's site. Software projects and an interest in particle physics." hidden>
+  <svg class="intro-tracks" viewBox="0 0 600 600" fill="none" aria-hidden="true">
+    <circle cx="300" cy="300" r="220" stroke="currentColor" stroke-opacity=".15"/>
+    <circle cx="300" cy="300" r="155" stroke="currentColor" stroke-opacity=".12" stroke-dasharray="3 9"/>
+    <path d="M92 228a220 220 0 0 1 349-100M510 367a220 220 0 0 1-348 106" stroke="currentColor" stroke-opacity=".55" stroke-width="2"/>
+    <path d="M133 300h82m170 0h82M300 133v82m0 170v82" stroke="currentColor" stroke-opacity=".22"/>
+    <circle cx="92" cy="228" r="5" fill="#52a8ff"/>
+    <circle cx="510" cy="367" r="4" fill="#62c073"/>
+    <circle cx="300" cy="300" r="3" fill="#fff"/>
+  </svg>
+  <span class="intro-corner intro-corner-top mono" aria-hidden="true">01 / OPENING A NEW WINDOW</span>
   <div class="intro-center" aria-hidden="true">
-    <span class="intro-kicker mono">software / physics</span>
-    <span class="intro-word" id="intro-word">I write software.</span>
-    <span class="intro-mark mono">● &nbsp; exploring, building, learning</span>
+    <span class="intro-kicker mono"><span class="intro-dot"></span> SOFTWARE × PHYSICS</span>
+    <p class="intro-word" id="intro-word"><span id="intro-line">I build with</span><span class="intro-accent" id="intro-accent">code.</span></p>
+    <span class="intro-mark mono">A small experiment in what comes next.</span>
+  </div>
+  <div class="intro-status mono" aria-hidden="true">
+    <span id="intro-count">01 / 04</span>
+    <span class="intro-progress"><i class="is-current"></i><i></i><i></i><i></i></span>
+    <span>AVINASH CHANDRA GUPTA</span>
   </div>
   <button class="intro-skip mono" id="intro-skip" type="button">Skip intro <span aria-hidden="true">↗</span></button>
 </div>
@@ -166,7 +176,7 @@
   if (document.documentElement.classList.contains("intro-pending")) {
     document.getElementById("intro-overlay").hidden = false;
     document.getElementById("intro-skip").focus();
-    document.getElementById("intro-skip").addEventListener("click", () => window.introDismiss(true));
+    document.getElementById("intro-skip").addEventListener("click", () => window.introDismiss());
   }
 </script>
 
