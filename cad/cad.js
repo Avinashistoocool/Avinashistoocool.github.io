@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { gsap } from "gsap";
@@ -65,6 +66,9 @@ const MAT = {
   tpu: { color: 0x62c073, metalness: 0.0, roughness: 0.7 },
   accent: { color: 0x52a8ff, metalness: 0.2, roughness: 0.45 },
   ref: { color: 0x52a8ff, metalness: 0.0, roughness: 0.6, opacity: 0.22 },
+  skin: { color: 0xdfe3e8, metalness: 0.0, roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.4 },
+  birch: { color: 0xc9a073, metalness: 0.0, roughness: 0.75 },
+  balsa: { color: 0xe6d2a6, metalness: 0.0, roughness: 0.8 },
   glass: { color: 0x101820, metalness: 0.3, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05 },
   dark: { color: 0x3a3f47, metalness: 0.7, roughness: 0.35 },
 };
@@ -79,37 +83,36 @@ const RULES = {
     [/ISO|Nut|Washer|Axle|Wire|Shim|Bush|Pin|Ferrule|FERRULE|SWAGED|NIPPLE|Thumbscrew|Foil|CABLE|SHEATH|CROSSWIRE|Crosswire|METAL|PLATE/, "metal"],
   ],
   jet: [
-    [/Canopy/, "glass"],
-    [/EDF/, "petg"],
+    [/OML_Canopy/, "glass"],
+    [/OML_/, "skin"],
+    [/^CF_/, "carbon"],
+    [/^F\d_|Birch/, "birch"],
+    [/Wing_Rib|Canard_Core/, "balsa"],
+    [/Fan_Bore|Nozzle_Exit/, "accent"],
+    [/EDF_64mm_Adapter/, "petg"],
     [/TVS/, "dark"],
-    [/Battery/, "tpu"],
-    [/Servo/, "servo"],
-    [/Horn/, "accent"],
-    [/Carbon_Spar/, "carbon"],
-    [/Pushrod|Dowel/, "metal"],
-    [/Fuse_S[24]|Wing_._Inboard_Aft|Canard/, "printedAlt"],
+    [/Fuse_S3/, "printedAlt"],
   ],
 };
 
 // Extra, hand-tuned explode offsets (model units: mm, Y up, +Z = nose for the jet).
 const TUNE = {
   jet: [
-    [/Canopy/, [0, 260, 40]],
-    [/Servo_Elevon/, [0, -110, -40]],
-    [/Servo_Canard/, [0, -150, 60]],
-    [/Pushrod_Elevon|Horn_Elevon/, [0, 10, -60]],
-    [/Pushrod_Canard|Horn_Canard/, [0, -60, 60]],
-    [/Carbon_Spar/, [0, 70, 0]],
-    [/Dowel/, [0, -30, 0]],
-    [/Battery_Sled/, [0, -220, 0]],
-    [/Battery_Rail_L/, [-60, -140, 0]],
-    [/Battery_Rail_R/, [60, -140, 0]],
-    [/EDF_64mm_Adapter/, [0, 180, 0]],
-    [/TVS/, [0, 60, -220]],
-    [/Wing_._Outboard/, [0, 60, 0]],
-    [/Wing/, [0, 30, 0]],
-    [/Elevon/, [0, 80, -60]],
-    [/Canard/, [0, 60, 60]],
+    [/OML_Canopy/, [0, 620, 0]],
+    [/OML_Fuselage/, [0, 430, 0]],
+    [/OML_Wingtip/, [0, 320, 0]],
+    [/OML_/, [0, 280, 0]],
+    [/^CF_/, [0, -40, 0]],
+    [/^F\d_/, [0, 150, 0]],
+    [/Wing_Rib/, [0, 90, 0]],
+    [/Canard_Core/, [0, 70, 0]],
+    [/Fuse_S3/, [0, -90, 0]],
+    [/Fuse_S4/, [0, -140, 0]],
+    [/Fuse_S5/, [0, -140, -120]],
+    [/EDF_64mm_Adapter/, [0, -200, 40]],
+    [/TVS/, [0, -150, -280]],
+    [/Fan_Bore/, [0, -300, 80]],
+    [/Nozzle_Exit/, [0, -230, -360]],
   ],
   drone: [
     [/ISO\d|Nut|Washer|Thumbscrew|Tie_|Hinge_Thrus|Metal_Thrust|MACHINED/, [0, 140, 0]],
@@ -157,7 +160,7 @@ function updateLoader() {
   loaderText.textContent = `Loading models… ${pct}%`;
 }
 
-const gltfLoader = new GLTFLoader();
+const gltfLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 function load(proj, i) {
   return new Promise((resolve, reject) => {
     gltfLoader.load(
