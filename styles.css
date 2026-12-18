@@ -46,6 +46,7 @@ a { color: inherit; text-decoration: none; }
   transition: opacity .32s ease, transform .32s ease;
 }
 .intro-overlay[hidden] { display: none; }
+html.intro-pending .intro-overlay[hidden] { display: grid; }
 .intro-overlay::before {
   content: "";
   position: absolute;
@@ -67,10 +68,10 @@ a { color: inherit; text-decoration: none; }
   line-height: 1.08;
 }
 .intro-word.is-name { color: var(--blue); }
-.intro-word.is-entering { animation: intro-enter .28s ease-out both; }
+.intro-word.is-entering { animation: intro-enter .2s ease-out both; }
 @keyframes intro-enter {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { transform: translateY(6px); }
+  to { transform: translateY(0); }
 }
 .intro-skip {
   position: absolute;

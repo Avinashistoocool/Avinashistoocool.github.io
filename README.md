@@ -4,7 +4,7 @@ Personal site of Avinash Chandra Gupta. Static HTML/CSS/JS, no build step.
 
 The homepage links directly to the [CV](assets/CV_msr-india-research.pdf), which is served with the site from `assets/`.
 
-The homepage arrival sequence runs once per tab (unless the visitor prefers reduced motion or follows an in-page link). It can be skipped with the visible button or Escape; without JavaScript, the homepage remains visible.
+The homepage arrival sequence runs once per tab (unless the visitor prefers reduced motion or follows an in-page link). It can be skipped with the visible button or Escape; without JavaScript, the homepage remains visible. A short timeout also reveals the homepage if the deferred script does not load.
 
 The homepage activity comes from GitHub: `scripts/build_data.py` reads public repos (description or README or docstrings, languages, imports, commits, latest diff) plus the contribution calendar, and writes `data.json`.
 

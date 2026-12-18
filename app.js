@@ -16,41 +16,29 @@
   /* ---------------- first-visit arrival ---------------- */
   const intro = $("#intro-overlay");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  let seen = false;
-  try { seen = sessionStorage.getItem("intro-seen") === "1"; } catch (_) { /* storage unavailable */ }
-  if (intro && !seen && !motion.matches && !location.hash) {
-    const word = $("#intro-word"), skip = $("#intro-skip");
+  if (intro && document.documentElement.classList.contains("intro-pending") && !motion.matches) {
+    const word = $("#intro-word");
     const background = [...document.body.children].filter((el) => el !== intro && el.tagName !== "SCRIPT");
     const phrases = ["I write software.", "I study physics.", "Particle physics interests me.", "Avinash Chandra Gupta"];
     let timer, closing = false;
-    const finish = (immediate = false) => {
+    window.introCancel = () => {
       if (closing) return;
       closing = true;
       clearTimeout(timer);
-      removeEventListener("keydown", onKeydown);
       motion.removeEventListener("change", onMotionChange);
-      try { sessionStorage.setItem("intro-seen", "1"); } catch (_) { /* storage unavailable */ }
-      const remove = () => {
-        intro.hidden = true;
-        document.body.classList.remove("intro-active");
-        background.forEach((el) => { el.inert = false; });
-        if (document.activeElement === skip) $(".hero-ctas a").focus();
-      };
-      if (immediate) remove();
-      else { intro.classList.add("is-leaving"); timer = setTimeout(remove, 320); }
     };
-    const onKeydown = (event) => {
-      if (event.key === "Escape") { event.preventDefault(); finish(true); }
-      if (event.key === "Tab") { event.preventDefault(); skip.focus(); }
+    const finish = (immediate = false) => {
+      if (closing) return;
+      window.introCancel();
+      if (immediate) window.introDismiss(true);
+      else { intro.classList.add("is-leaving"); timer = setTimeout(() => window.introDismiss(true), 320); }
     };
     const onMotionChange = () => { if (motion.matches) finish(true); };
     background.forEach((el) => { el.inert = true; });
     document.body.classList.add("intro-active");
-    intro.hidden = false;
-    skip.focus();
-    skip.addEventListener("click", () => finish(true));
-    addEventListener("keydown", onKeydown);
     motion.addEventListener("change", onMotionChange);
+    clearTimeout(window.introFallback);
+    window.introFallback = setTimeout(() => finish(true), 8000);
     const show = (index) => {
       if (closing) return;
       word.textContent = phrases[index];
@@ -58,10 +46,12 @@
       word.classList.remove("is-entering");
       void word.offsetWidth;
       word.classList.add("is-entering");
-      if (index < phrases.length - 1) timer = setTimeout(() => show(index + 1), 380);
-      else timer = setTimeout(() => finish(), 950);
+      if (index < phrases.length - 1) timer = setTimeout(() => show(index + 1), 1050);
+      else timer = setTimeout(() => finish(), 1700);
     };
     show(0);
+  } else if (intro && document.documentElement.classList.contains("intro-pending")) {
+    window.introDismiss();
   }
 
   /* ---------------- mobile menu ---------------- */

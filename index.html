@@ -111,6 +111,41 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<script>
+  (() => {
+    let seen = false;
+    try { seen = sessionStorage.getItem("intro-seen") === "1"; } catch (_) { /* storage unavailable */ }
+    if (seen || location.hash || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    document.documentElement.classList.add("intro-pending");
+    const onKeydown = (event) => {
+      if (event.key === "Escape") { event.preventDefault(); window.introDismiss(true); }
+      if (event.key === "Tab") {
+        event.preventDefault();
+        document.getElementById("intro-skip")?.focus();
+      }
+    };
+    window.introDismiss = (markSeen = false) => {
+      clearTimeout(window.introFallback);
+      window.introCancel?.();
+      removeEventListener("keydown", onKeydown);
+      document.documentElement.classList.remove("intro-pending");
+      const intro = document.getElementById("intro-overlay");
+      if (intro) intro.hidden = true;
+      if (markSeen) {
+        try { sessionStorage.setItem("intro-seen", "1"); } catch (_) { /* storage unavailable */ }
+      }
+      if (document.body) {
+        document.body.classList.remove("intro-active");
+        for (const el of document.body.children) {
+          if (el !== intro) el.inert = false;
+        }
+      }
+      if (document.activeElement?.id === "intro-skip") document.querySelector(".hero-ctas a")?.focus();
+    };
+    addEventListener("keydown", onKeydown);
+    window.introFallback = setTimeout(() => window.introDismiss(), 8000);
+  })();
+</script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -123,6 +158,13 @@
   </div>
   <button class="intro-skip mono" id="intro-skip" type="button">Skip intro <span aria-hidden="true">↗</span></button>
 </div>
+<script>
+  if (document.documentElement.classList.contains("intro-pending")) {
+    document.getElementById("intro-overlay").hidden = false;
+    document.getElementById("intro-skip").focus();
+    document.getElementById("intro-skip").addEventListener("click", () => window.introDismiss(true));
+  }
+</script>
 
 <header class="site-header" id="top">
   <a class="brand" href="#top" aria-label="Home">
